@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>梁晓天 ♥ 乔嘉 · 我们结婚啦</title>
+<!--
+=====================================================================
+手机版婚礼请柬（上下滑动），与大屏幕版同款暖红金配色。
+改 <script> 配置区的两行：WEDDING_DATE_TEXT、WEDDING_DATE_ISO
+改 VENUE 对象
+默认保存在本机浏览器；要接 Google 表格，把 RSVP_ENDPOINT 填成 Apps Script 地址
+改 STORY（四章）和 CHAT（模拟对话） 改 PHOTOS 改 BLESSINGS
+改 MUSIC_SRC；点一下页面就放音乐（浏览器规定：必须点一下才能出声）
+=====================================================================
+-->
+<style>
+:root{--g:#f3d9a4;--g2:#d9a441;--red:#5b1822;--red2:#3a0f18}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{color:#fff;background:radial-gradient(ellipse at 50% 0%,#5b1822 0%,#3a0f18 55%,#1e070d 100%);
+font-family:"PingFang SC","Microsoft YaHei","Noto Serif SC",serif;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font-family:inherit}
+.gold{color:#f7dfa6}
+.wrap{max-width:480px;margin:0 auto;position:relative;z-index:2}
+#petals{position:fixed;inset:0;pointer-events:none;z-index:1}
+#music{position:fixed;top:calc(12px + env(safe-area-inset-top));right:14px;z-index:50;
+color:#f6e4c6;background:rgba(40,13,20,.72);border:1px solid rgba(243,217,164,.5);
+border-radius:999px;padding:8px 14px;font-size:13px;letter-spacing:.12em;cursor:pointer}
+#music.on{color:#2a1a08;background:linear-gradient(135deg,#fbebc8,#e0b872)}
+.sec{min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;
+text-align:center;padding:64px 22px;gap:18px}
+.sec.short{min-height:auto;padding:56px 22px}
+.eyebrow{font-size:13px;letter-spacing:.7em;color:var(--g)}
+h1.names{font-size:42px;letter-spacing:.04em;line-height:1.3}
+h2.t{font-size:26px;letter-spacing:.3em;color:var(--g)}
+.lead{font-size:16px;line-height:2;color:#f6e4c6;letter-spacing:.08em}
+.xi{font-size:84px;color:var(--g);line-height:1;text-shadow:0 0 24px rgba(240,190,110,.45)}
+.date{font-size:19px;letter-spacing:.18em;color:#fff}
+.hint{margin-top:8px;font-size:13px;letter-spacing:.3em;color:#cdbfa0;animation:bob 2s infinite}
+@keyframes bob{0%,100%{transform:translateY(0);opacity:.7}50%{transform:translateY(6px);opacity:1}}
+.cd{display:flex;gap:10px;margin-top:6px}
+.cd.u{background:rgba(32,10,16,.66);border:1px solid rgba(243,217,164,.4);border-radius:12px;padding:10px 0;width:64px}
+.cd.n{font-size:26px;font-weight:700;color:#f7dfa6}
+.cd.l{font-size:11px;color:#cdbfa0;letter-spacing:.2em;margin-top:2px}
+.rv{opacity:0;transform:translateY(26px);transition:opacity.8s,transform.8s}
+.rv.in{opacity:1;transform:none}
+.info{display:flex;flex-direction:column;gap:10px;width:100%}
+.info div{padding:14px;border:1px solid rgba(243,217,164,.4);border-radius:12px;background:rgba(32,10,16,.66)}
+.info b{display:block;color:var(--g);font-size:12px;letter-spacing:.3em;margin-bottom:6px;font-weight:400}
+.info span{font-size:18px}
+.btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.btn{cursor:pointer;color:#2a1a08;background:linear-gradient(135deg,#fbebc8,#e0b872);border:0;border-radius:999px;
+padding:12px 22px;font-size:15px;letter-spacing:.12em;font-weight:700}
+.btn.ghost{color:#f6e4c6;background:rgba(40,13,20,.66);border:1px solid rgba(243,217,164,.5)}
+.mapbox{width:100%;height:220px;border:1px solid rgba(243,217,164,.4);border-radius:12px;overflow:hidden;background:rgba(32,10,16,.66)}
+.mapbox iframe{width:100%;height:100%;border:0}
+.mapph{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#cdbfa0;font-size:15px;gap:6px}
+.mapph small{font-size:12px;opacity:.7}
+.chap{width:100%;text-align:left;background:rgba(32,10,16,.66);border:1px solid rgba(243,217,164,.35);
+border-radius:14px;padding:18px}
+.chap.no{font-size:12px;letter-spacing:.3em;color:var(--g2)}
+.chap h3{font-size:20px;color:var(--g);letter-spacing:.2em;margin:6px 0 8px}
+.chap p{font-size:15px;line-height:1.9;color:#fff2d8}
+.chat{width:100%;display:flex;flex-direction:column;gap:10px;text-align:left}
+.chat.row{display:flex}.chat.row.r{justify-content:flex-end}
+.bubble{max-width:82%;padding:10px 14px;border-radius:14px;font-size:15px;line-height:1.7}
+.chat.row.l.bubble{background:rgba(255,244,224,.14);border:1px solid rgba(243,217,164,.3);border-bottom-left-radius:4px}
+.chat.row.r.bubble{background:linear-gradient(135deg,#fbebc8,#e0b872);color:#2a1a08;border-bottom-right-radius:4px}
+.chat.who{font-size:11px;color:#cdbfa0;margin:0 4px 4px}
+.chat.row.l.who{text-align:left}.chat.row.r.who{text-align:right}
+.chat.row{display:block}
+#grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}
+.tile{aspect-ratio:4/3;overflow:hidden;border-radius:10px;border:1px solid rgba(243,217,164,.4);cursor:pointer}
+.tile img{width:100%;height:100%;object-fit:cover;display:block}
+form.panel{width:100%;background:rgba(32,10,16,.66);border:1px solid rgba(243,217,164,.38);border-radius:14px;
+padding:20px 16px;display:flex;flex-direction:column;gap:14px;text-align:left}
+form h3{font-size:19px;color:var(--g);letter-spacing:.3em;text-align:center}
+label{font-size:13px;color:#cdbfa0;letter-spacing:.12em}
+input,select,textarea{width:100%;margin-top:6px;padding:11px 12px;font-size:15px;color:#fff;
+background:rgba(0,0,0,.35);border:1px solid rgba(243,217,164,.4);border-radius:8px;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--g)}
+select option{color:#000}
+.rad{display:flex;gap:18px;margin-top:6px}.rad label{color:#fff;font-size:15px;cursor:pointer}.rad input{width:auto;margin-right:5px}
+#gift{font-size:64px;cursor:pointer;background:none;border:0;animation:bob 2s infinite}
+#msgs{width:100%;display:flex;flex-direction:column;gap:10px;text-align:left}
+.msg{padding:12px;border:1px solid rgba(243,217,164,.35);border-radius:10px;background:rgba(32,10,16,.66);font-size:15px;line-height:1.7;color:#fff2d8}
+.msg b{display:block;color:var(--g);font-size:13px;letter-spacing:.15em;margin-bottom:3px}
+.foot{padding:44px 22px calc(40px + env(safe-area-inset-bottom));text-align:center;color:#cdbfa0;font-size:13px;letter-spacing:.2em;line-height:2}
+#lb{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(18,5,9,.92);z-index:60}
+#lb.show{display:flex}
+#lb img{max-width:92vw;max-height:80vh;border-radius:10px;border:1px solid rgba(243,217,164,.5)}
+#lbCap{position:fixed;bottom:8vh;left:0;right:0;text-align:center;color:#f6e4c6;letter-spacing:.25em;font-size:14px}
+#toast{position:fixed;left:50%;bottom:12vh;transform:translate(-50%,20px);padding:10px 20px;border-radius:999px;
+color:#2a1a08;background:linear-gradient(135deg,#fbebc8,#e0b872);font-size:15px;font-weight:700;
+opacity:0;pointer-events:none;transition:all.4s;z-index:70;white-space:nowrap}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<canvas id="petals"></canvas>
+<button id="music">♪ 音乐：关</button>
+<div class="wrap">
+
+  <!-- 封面 -->
+  <section class="sec" id="cover">
+    <div class="xi rv">囍</div>
+    <div class="eyebrow rv">诚 挚 邀 请</div>
+    <h1 class="names gold rv">梁晓天 ♥ 乔嘉</h1>
+    <p class="lead rv">我们结婚啦<br>诚邀您见证我们的幸福时刻</p>
+    <div class="date rv" id="dateText"></div>
+    <div class="cd rv" id="cd"></div>
+    <div class="hint rv">往下滑 ↓</div>
+  </section>
+
+  <!-- 请柬 -->
+  <section class="sec short">
+    <div class="eyebrow rv">诚 挚 邀 请</div>
+    <h2 class="t rv">梁晓天 ♥ 乔嘉</h2>
+    <p class="lead rv">我们将携手步入婚姻的殿堂，<br>诚邀您来见证并分享这份喜悦。</p>
+    <div class="info rv">
+      <div><b>婚礼日期</b><span id="infoDate"></span></div>
+      <div><b>婚礼地点</b><span id="infoVenue"></span></div>
+      <div><b>详细地址</b><span id="infoAddr"></span></div>
+    </div>
+    <p class="lead rv">愿您的到来，成为我们此生最难忘的祝福。</p>
+    <div class="btns rv">
+      <button class="btn" id="btnIcs">📅 一键加日历</button>
+      <button class="btn ghost" id="btnGcal">Google 日历</button>
+    </div>
+    <div class="btns rv">
+      <button class="btn ghost" id="btnVideo">🎬 场地视频</button>
+      <button class="btn" id="btnTaxi">🚕 打车去场地</button>
+    </div>
+    <div class="mapbox rv" id="mapbox"></div>
+  </section>
+
+  <!-- 我们的故事 -->
+  <section class="sec short">
+    <div class="eyebrow rv">OUR STORY</div>
+    <h2 class="t rv">我们的故事</h2>
+    <p class="lead rv">世界这么大，两个人相识相爱的概率很小。<br>所以我们想把相处的日常，慢慢写进往后的每一天。</p>
+    <div id="story"></div>
+    <div class="eyebrow rv" style="margin-top:14px">婚礼前的某一天 · 模拟对话</div>
+    <div class="chat rv" id="chat"></div>
+  </section>
+
+  <!-- 照片墙 -->
+  <section class="sec short">
+    <div class="eyebrow rv">GALLERY</div>
+    <h2 class="t rv">照片墙</h2>
+    <p class="lead rv">左右滑动，翻翻我们的相册<br>点击照片可以放大看</p>
+    <div id="grid" class="rv"></div>
+  </section>
+
+  <!-- 回执 -->
+  <section class="sec short">
+    <form class="panel rv" id="rsvp">
+      <h3>宾客回执 · RSVP</h3>
+      <div><label>您的姓名</label><input id="rName" required maxlength="20" placeholder="请输入您的姓名"></div>
+      <div class="rad"><label><input type="radio" name="att" value="出席" checked>欣然出席</label><label><input type="radio" name="att" value="不能出席">遗憾无法出席</label></div>
+      <div><label>出席人数</label><select id="rN"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></div>
+      <div><label>饮食禁忌 / 备注</label><input id="rNote" maxlength="60" placeholder="如有忌口请告诉我们"></div>
+      <button class="btn" type="submit">提交回执</button>
+    </form>
+  </section>
+
+  <!-- 祝福 -->
+  <section class="sec short">
+    <div class="eyebrow rv">BLESSINGS</div>
+    <h2 class="t rv">宾客祝福</h2>
+    <button id="gift" class="rv" title="点礼物盒送祝福">🎁</button>
+    <p class="lead rv">点击礼物盒，为新人送祝福</p>
+    <form class="panel rv" id="gbf">
+      <div><label>您的名字</label><input id="gName" required maxlength="16" placeholder="请输入您的名字"></div>
+      <div><label>留下祝福</label><textarea id="gText" rows="2" required maxlength="80" placeholder="写下您对新人的祝福"></textarea></div>
+      <button class="btn" type="submit">送上祝福</button>
+    </form>
+    <div id="msgs" class="rv"></div>
+  </section>
+
+  <div class="foot rv">谢谢你，来见证我们的幸福。<br>Thank you for being part of our story.</div>
+</div>
+<div id="lb"><img id="lbI" alt="照片"><div id="lbCap"></div></div>
+<div id="toast"></div>
+
+<script>
+/* ================= 可修改配置区 ================= */
+const WEDDING_DATE_TEXT = "2026年__月__日";   // 显示的日期文字
+const WEDDING_DATE_ISO  = "";                  // 倒计时/日历用，格式 "2026-10-01T16:00:00"，留空显示占位
+const VENUE = { name:"待替换", address:"待替换", lat:"", lng:"", mapEmbed:"", videoUrl:"", taxiUrl:"" };
+const RSVP_ENDPOINT = "";   // 回执/留言的 Google 表格入口，留空只保存在本机浏览器
+const MUSIC_SRC = "";       // 音乐：填音频路径，如 "music/love.mp3"
+
+/* 故事四章：把他俩的真实经历填进 story 字段 */
+const STORY = [
+  { no:"01", title:"相识", story:"待替换：写下你们第一次见面的样子。" },
+  { no:"02", title:"相恋", story:"待替换：写下确认关系的那一天。" },
+  { no:"03", title:"求婚", story:"待替换：写下求婚的那个瞬间。" },
+  { no:"04", title:"婚礼", story:"待替换：写下你们想对彼此说的话。" },
+];
+/* 模拟对话：婚礼筹备中的日常，写他俩的真实小事更动人 */
+const CHAT = [
+  { who:"乔嘉", side:"l", text:"请柬发出去了吗？" },
+  { who:"梁晓天", side:"r", text:"发出去了，手机版的，大家一点开就能看。" },
+  { who:"乔嘉", side:"l", text:"那天你可别紧张。" },
+  { who:"梁晓天", side:"r", text:"有你在，我不紧张。" },
+];
+const PHOTOS = Array.from({length:8},(_,i)=>({ src:"", caption:"照片 "+(i+1) }));
+const BLESSINGS = Array.from({length:6},(_,i)=>({ name:"宾客 "+(i+1), text:"待替换" }));
+
+/* ================= 工具 ================= */
+const $ = id => document.getElementById(id), enc = encodeURIComponent;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function toast(m){ const t=$("toast"); t.textContent=m; t.classList.add("on"); clearTimeout(toast.h); toast.h=setTimeout(()=>t.classList.remove("on"),2600); }
+const store = {
+  get:k=>{ try{ return JSON.parse(localStorage.getItem(k))||[]; }catch(e){ return []; } },
+  add:(k,v)=>{ const a=store.get(k); a.unshift(v); try{ localStorage.setItem(k,JSON.stringify(a)); }catch(e){} return a; }
+};
+function send(type,data){
+  if(!RSVP_ENDPOINT) return;
+  fetch(RSVP_ENDPOINT,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain"},
+    body:JSON.stringify({type,time:new Date().toISOString(),...data})}).catch(()=>{});
+}
+function ph(label,i){
+  const h=(i*17+8)%50+5, svg=`<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(${h},38%,24%)"/><stop offset="1" stop-color="hsl(${h+330},42%,13%)"/></linearGradient></defs><rect width="800" height="600" fill="url(#g)"/><text x="400" y="310" font-size="56" fill="#f3d9a4" text-anchor="middle" font-family="sans-serif">♥ ${label} ♥</text></svg>`;
+  return "data:image/svg+xml;charset=utf-8,"+enc(svg);
+}
+
+/* ================= 花瓣雨（轻量 2D） ================= */
+const pc=$("petals"), px=pc.getContext("2d"); let PW=0, PH=0, petals=[];
+function pSize(){ const d=devicePixelRatio||1; PW=innerWidth; PH=innerHeight; pc.width=PW*d; pc.height=PH*d; px.setTransform(d,0,0,d,0,0); }
+pSize(); addEventListener("resize",pSize);
+const PCOL=["#f3d9a4","#e0b872","#ffe6ea","#fff0f2","#fff4e0"];
+for(let i=0;i<26;i++) petals.push({x:Math.random()*innerWidth,y:Math.random()*innerHeight,s:6+Math.random()*10,
+  v:.4+Math.random()*.8,ph:Math.random()*6.28,sw:.5+Math.random(),c:PCOL[i%PCOL.length],r:Math.random()*6.28,vr:(Math.random()-.5)*.02});
+(function pLoop(){
+  px.clearRect(0,0,PW,PH);
+  petals.forEach(p=>{ p.y+=p.v; p.ph+=.01; p.r+=p.vr; p.x+=Math.sin(p.ph)*.4;
+    if(p.y>PH+20){ p.y=-20; p.x=Math.random()*PW; }
+    px.save(); px.translate(p.x,p.y); px.rotate(p.r); px.globalAlpha=.85; px.fillStyle=p.c;
+    px.beginPath(); px.ellipse(0,0,p.s*.55,p.s*.85,0,0,6.283); px.fill(); px.restore(); });
+  requestAnimationFrame(pLoop);
+})();
+
+/* ================= 滚动出现动画 ================= */
+const io=new IntersectionObserver(es=>es.forEach(en=>{ if(en.isIntersecting) en.target.classList.add("in"); }),{threshold:.15});
+document.querySelectorAll(".rv").forEach(el=>io.observe(el));
+
+/* ================= 倒计时 ================= */
+$("dateText").textContent=WEDDING_DATE_TEXT;
+$("infoDate").textContent=WEDDING_DATE_TEXT; $("infoVenue").textContent=VENUE.name; $("infoAddr").textContent=VENUE.address;
+[["d","天"],["h","时"],["m","分"],["s","秒"]].forEach(([k,l])=>{
+  const u=document.createElement("div"); u.className="u"; u.innerHTML=`<div class="n" id="cd${k}">--</div><div class="l">${l}</div>`;
+  $("cd").appendChild(u);
+});
+function tick(){
+  const ts=WEDDING_DATE_ISO?new Date(WEDDING_DATE_ISO).getTime():NaN;
+  if(isNaN(ts)) return;
+  const s=Math.max(0,Math.floor((ts-Date.now())/1000)), p=n=>String(n).padStart(2,"0");
+  $("cdd").textContent=p(Math.floor(s/86400)); $("cdh").textContent=p(Math.floor(s%86400/3600));
+  $("cdm").textContent=p(Math.floor(s%3600/60)); $("cds").textContent=p(s%60);
+}
+tick(); setInterval(tick,1000);
+
+/* ================= 日历 / 地图 / 视频 / 打车 ================= */
+function icsD(d){ const p=n=>String(n).padStart(2,"0"); return d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+"T"+p(d.getHours())+p(d.getMinutes())+"00"; }
+function calInfo(){ if(!WEDDING_DATE_ISO){ toast("请先在 WEDDING_DATE_ISO 填写婚礼时间"); return null; }
+  const s=new Date(WEDDING_DATE_ISO); return {s,e:new Date(s.getTime()+3*3600e3)}; }
+$("btnIcs").onclick=()=>{ const c=calInfo(); if(!c) return;
+  const ics=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//wedding//CN","BEGIN:VEVENT","UID:"+Date.now()+"@wedding","DTSTAMP:"+icsD(new Date()),
+    "DTSTART:"+icsD(c.s),"DTEND:"+icsD(c.e),"SUMMARY:梁晓天 ♥ 乔嘉 的婚礼","LOCATION:"+VENUE.name+" "+VENUE.address,"END:VEVENT","END:VCALENDAR"].join("\r\n");
+  const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([ics],{type:"text/calendar"})); a.download="婚礼.ics"; a.click(); toast("已生成日历文件"); };
+$("btnGcal").onclick=()=>{ const c=calInfo(); if(!c) return;
+  open(`https://calendar.google.com/calendar/render?action=TEMPLATE&text=${enc("梁晓天 ♥ 乔嘉 的婚礼")}&dates=${icsD(c.s)}/${icsD(c.e)}&location=${enc(VENUE.name+" "+VENUE.address)}`,"_blank"); };
+$("btnVideo").onclick=()=>{ VENUE.videoUrl?open(VENUE.videoUrl,"_blank"):toast("场地视频入口待替换（VENUE.videoUrl）"); };
+$("btnTaxi").onclick=()=>{
+  const u=VENUE.taxiUrl||(VENUE.lat&&VENUE.lng?`https://uri.amap.com/navigation?to=${VENUE.lng},${VENUE.lat},${enc(VENUE.name)}&mode=car&callnative=1`:"");
+  u?open(u,"_blank"):toast("请先在 VENUE 填写 taxiUrl 或经纬度"); };
+{ const src=VENUE.mapEmbed||(VENUE.address&&VENUE.address!=="待替换"?"https://www.google.com/maps?q="+enc(VENUE.address)+"&output=embed":"");
+  $("mapbox").innerHTML=src?`<iframe src="${src}" loading="lazy"></iframe>`:`<div class="mapph">场地地图（待替换）<small>在 VENUE.address 填写地址，或在 VENUE.mapEmbed 填入地图嵌入链接</small></div>`; }
+
+/* ================= 故事四章 + 模拟对话 ================= */
+$("story").innerHTML=STORY.map((s,i)=>`<div class="chap rv" style="margin-top:12px"><div class="no">${s.no} / OUR STORY</div><h3>${s.title}</h3><p>${esc(s.story)}</p></div>`).join("");
+$("chat").innerHTML=CHAT.map(m=>`<div class="row ${m.side}"><div class="who">${esc(m.who)}</div><div class="bubble">${esc(m.text)}</div></div>`).join("");
+document.querySelectorAll("#story .rv").forEach(el=>io.observe(el));
+
+/* ================= 照片墙 + 放大 ================= */
+let li=0;
+PHOTOS.forEach((p,i)=>{ const f=document.createElement("figure"); f.className="tile"; f.innerHTML=`<img src="${p.src||ph(p.caption,i)}" alt="${esc(p.caption)}" loading="lazy">`;
+  f.onclick=()=>{ li=i; $("lbI").src=p.src||ph(p.caption,li); $("lbCap").textContent=p.caption+"  ·  "+(li+1)+" / "+PHOTOS.length; $("lb").classList.add("show"); };
+  $("grid").appendChild(f); });
+$("lb").onclick=()=>$("lb").classList.remove("show");
+
+/* ================= 回执 ================= */
+$("rsvp").onsubmit=e=>{ e.preventDefault();
+  const r={name:$("rName").value.trim(),attend:document.querySelector("[name=att]:checked").value,guests:$("rN").value,note:$("rNote").value.trim()};
+  if(!r.name) return;
+  store.add("wedding_rsvp",r); send("rsvp",r); e.target.reset(); toast("回执已提交，感谢您！期待与您相见 ♥"); };
+
+/* ================= 祝福 ================= */
+const allB=()=>[...store.get("wedding_msgs"),...BLESSINGS];
+function renderMsgs(){ $("msgs").innerHTML=allB().slice(0,12).map(b=>`<div class="msg"><b>${esc(b.name)}</b>${esc(b.text)}</div>`).join(""); }
+renderMsgs();
+$("gbf").onsubmit=e=>{ e.preventDefault(); const m={name:$("gName").value.trim(),text:$("gText").value.trim()}; if(!m.name||!m.text) return;
+  store.add("wedding_msgs",m); send("blessing",m); renderMsgs(); e.target.reset(); toast("祝福已送达，谢谢您 ♥"); };
+$("gift").onclick=()=>{ toast("谢谢您的祝福 ♥"); document.querySelector("#gbf").scrollIntoView({behavior:"smooth",block:"center"}); };
+
+/* ================= 音乐：点一下页面就放 ================= */
+let audio=null, musicOn=false;
+const ensure=()=>{ if(!audio&&MUSIC_SRC){ audio=new Audio(MUSIC_SRC); audio.loop=true; } return audio; };
+const refresh=()=>{ $("music").textContent=musicOn?"♪ 音乐：开":"♪ 音乐：关"; $("music").classList.toggle("on",musicOn); };
+function tryPlay(){ if(!musicOn||!MUSIC_SRC) return; const a=ensure(); if(a) a.play().catch(()=>{}); }
+$("music").onclick=e=>{ e.stopPropagation();
+  if(!MUSIC_SRC){ toast("音乐文件还没放（MUSIC_SRC）"); return; }
+  musicOn=!musicOn; refresh(); musicOn?tryPlay():audio&&audio.pause(); };
+/* 第一次点页面（开场后任意一下）就自动放音乐 */
+let firstTap=false;
+document.addEventListener("pointerdown",()=>{
+  if(firstTap) return; firstTap=true;
+  if(MUSIC_SRC&&!musicOn){ musicOn=true; refresh(); tryPlay(); }
+},{once:false});
+</script>
+</body>
+</html>
