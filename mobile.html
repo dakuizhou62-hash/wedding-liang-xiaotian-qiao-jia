@@ -87,6 +87,10 @@ select option{color:#000}
 .msg{padding:12px;border:1px solid rgba(201,168,106,.35);border-radius:10px;background:rgba(255,255,255,.9);font-size:15px;line-height:1.7;color:#6b5a48}
 .msg b{display:block;color:var(--g);font-size:13px;letter-spacing:.15em;margin-bottom:3px}
 .foot{padding:44px 22px calc(40px + env(safe-area-inset-bottom));text-align:center;color:#9a8a76;font-size:13px;letter-spacing:.2em;line-height:2}
+.journey{width:100%;margin:8px 0 2px}
+.jtitle{font-size:21px;letter-spacing:.25em;color:#b98a3e;text-align:center;margin:6px 0 2px}
+#roadSvg{width:100%;height:auto;display:block}
+.jstat{text-align:center;font-size:14px;letter-spacing:.2em;color:#b98a3e;margin-top:4px}
 #lb{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(18,5,9,.92);z-index:60}
 #lb.show{display:flex}
 #lb img{max-width:92vw;max-height:80vh;border-radius:10px;border:1px solid rgba(243,217,164,.5)}
@@ -140,6 +144,28 @@ opacity:0;pointer-events:none;transition:all.4s;z-index:70;white-space:nowrap}
     <div class="eyebrow rv">OUR STORY</div>
     <h2 class="t rv">我们的故事</h2>
     <p class="lead rv">世界这么大，两个人相识相爱的概率很小。<br>所以我们想把相处的日常，慢慢写进往后的每一天。</p>
+    <div class="journey rv" id="journey">
+      <div class="eyebrow">OUR LITTLE JOURNEY</div>
+      <div class="jtitle">把日子，开往幸福</div>
+      <svg id="roadSvg" viewBox="0 0 360 640" aria-hidden="true">
+        <path id="roadBase" d="M180,24 C70,80 290,140 180,200 C70,260 290,320 180,380 C70,440 290,500 180,560 C120,600 180,610 180,616" fill="none" stroke="#f3b8c6" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 10"/>
+        <path id="roadDone" d="M180,24 C70,80 290,140 180,200 C70,260 290,320 180,380 C70,440 290,500 180,560 C120,600 180,610 180,616" fill="none" stroke="#b0344e" stroke-width="5" stroke-linecap="round"/>
+        <g id="stations"></g>
+        <g id="car" transform="translate(180,24)">
+          <rect x="-25" y="-12" width="6" height="9" rx="2" fill="#5b1822"/>
+          <rect x="-25" y="4" width="6" height="9" rx="2" fill="#5b1822"/>
+          <rect x="19" y="-12" width="6" height="9" rx="2" fill="#5b1822"/>
+          <rect x="19" y="4" width="6" height="9" rx="2" fill="#5b1822"/>
+          <rect x="-20" y="-15" width="40" height="30" rx="10" fill="#e84a7f" stroke="#c22e63" stroke-width="1.5"/>
+          <rect x="-11" y="-8" width="22" height="16" rx="6" fill="#f9a8c0"/>
+          <polygon points="-8,-8 8,-8 5,-13 -5,-13" fill="#ffffff"/>
+          <polygon points="-8,8 8,8 5,13 -5,13" fill="#ffffff" opacity=".9"/>
+          <circle cx="-9" cy="-15" r="2.2" fill="#ffd76a"/>
+          <circle cx="9" cy="-15" r="2.2" fill="#ffd76a"/>
+        </g>
+      </svg>
+      <div class="jstat"><span id="jCount">01 / 04</span> · <span id="jText">和你一起，慢慢走</span></div>
+    </div>
     <div id="story"></div>
     <div class="eyebrow rv" style="margin-top:14px">婚礼前的某一天 · 模拟对话</div>
     <div class="chat rv" id="chat"></div>
@@ -282,6 +308,55 @@ $("btnTaxi").onclick=()=>{
 
 /* ================= 故事四章 + 模拟对话 ================= */
 $("story").innerHTML=STORY.map((s,i)=>`<div class="chap rv" style="margin-top:12px"><div class="no">${s.no} / OUR STORY</div><h3>${s.title}</h3><p>${esc(s.story)}</p></div>`).join("");
+
+/* ---------- 小车旅程：沿虚线路开过四站，滚动驱动 ---------- */
+(function(){
+  const sec=$("journey"); if(!sec) return;
+  const base=$("roadBase"), done=$("roadDone"), car=$("car"), st=$("stations");
+  const L=base.getTotalLength();
+  done.style.strokeDasharray=L; done.style.strokeDashoffset=L;
+  const NAMES=STORY.map(s=>s.title);
+  const FR=[0.02,0.34,0.66,0.98];
+  const NS="http://www.w3.org/2000/svg";
+  FR.forEach((f,i)=>{
+    const p=base.getPointAtLength(f*L);
+    const g=document.createElementNS(NS,"g");
+    const c=document.createElementNS(NS,"circle");
+    c.setAttribute("cx",p.x); c.setAttribute("cy",p.y); c.setAttribute("r",13);
+    c.setAttribute("fill","#fff"); c.setAttribute("stroke","#b0344e"); c.setAttribute("stroke-width","2");
+    const n=document.createElementNS(NS,"text");
+    n.setAttribute("x",p.x); n.setAttribute("y",p.y+3.5); n.setAttribute("text-anchor","middle");
+    n.setAttribute("font-size","10"); n.setAttribute("fill","#b0344e"); n.setAttribute("font-weight","700");
+    n.textContent="0"+(i+1);
+    const t=document.createElementNS(NS,"text");
+    const right=p.x<180;
+    t.setAttribute("x", right? p.x+20 : p.x-20);
+    t.setAttribute("y", p.y+5);
+    t.setAttribute("text-anchor", right? "start":"end");
+    t.setAttribute("font-size","15"); t.setAttribute("fill","#5a4636"); t.setAttribute("font-weight","700");
+    t.textContent=NAMES[i];
+    g.appendChild(c); g.appendChild(n); g.appendChild(t);
+    st.appendChild(g);
+  });
+  function tick(){
+    const r=sec.getBoundingClientRect();
+    const total=r.height+innerHeight*0.5;
+    const donePx=innerHeight*0.85-r.top;
+    const p=Math.max(0,Math.min(1,donePx/total));
+    const d=p*L;
+    const pt=base.getPointAtLength(d);
+    const pt2=base.getPointAtLength(Math.min(d+1,L));
+    const ang=Math.atan2(pt2.y-pt.y,pt2.x-pt.x)*180/Math.PI+90;
+    car.setAttribute("transform","translate("+pt.x+","+pt.y+") rotate("+ang+")");
+    done.style.strokeDashoffset=L-d;
+    const idx=Math.min(3,Math.floor(p*4));
+    $("jCount").textContent="0"+(idx+1)+" / 04";
+    $("jText").textContent = p>=0.99 ? "下一站，是我们的婚礼 ♡" : "和你一起，慢慢走";
+  }
+  addEventListener("scroll",tick,{passive:true});
+  addEventListener("resize",tick);
+  tick();
+})();
 $("chat").innerHTML=CHAT.map(m=>`<div class="row ${m.side}"><div class="who">${esc(m.who)}</div><div class="bubble">${esc(m.text)}</div></div>`).join("");
 document.querySelectorAll("#story .rv").forEach(el=>io.observe(el));
 
