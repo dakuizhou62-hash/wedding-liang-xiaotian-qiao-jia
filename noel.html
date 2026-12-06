@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#050208">
+<title>noel.js · 圣诞礼物</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:#050208;color:#e8e4f0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;min-height:100vh}
+  .wrap{max-width:960px;margin:0 auto;padding:18px 14px 40px}
+  h1{font-size:17px;letter-spacing:.2em;color:#f3b8c6;text-align:center;margin:6px 0 14px}
+  .tab{display:flex;align-items:center;gap:8px;background:#14101d;border:1px solid #2a2140;border-bottom:none;border-radius:10px 10px 0 0;padding:9px 12px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;color:#c9b8e8}
+  .dot{width:10px;height:10px;border-radius:50%}
+  pre{background:#0d0a16;border:1px solid #2a2140;border-radius:0 0 10px 10px;padding:14px 16px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;line-height:1.9;min-height:150px;white-space:pre-wrap;word-break:break-all}
+  .c{color:#6b7a8d;font-style:italic}
+  .k{color:#c792ea}
+  .f{color:#ffcb6b}
+  .caret{display:inline-block;width:8px;height:1.1em;background:#f3b8c6;vertical-align:text-bottom;animation:blink 1s steps(1) infinite}
+  @keyframes blink{50%{opacity:0}}
+  .stage{position:relative;margin-top:14px;border:1px solid #2a2140;border-radius:12px;overflow:hidden;background:#050208}
+  canvas{display:block;width:100%;height:520px}
+  .replay{position:absolute;right:12px;top:12px;z-index:2;background:rgba(232,74,127,.16);color:#f3b8c6;border:1px solid rgba(243,184,198,.5);border-radius:999px;padding:7px 14px;font-size:13px;letter-spacing:.1em;cursor:pointer}
+  .note{text-align:center;color:#8a7a9e;font-size:12px;margin-top:12px;line-height:1.8}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🎁 noel.js</h1>
+  <div class="tab"><span class="dot" style="background:#ff5f57"></span><span class="dot" style="background:#febc2e"></span><span class="dot" style="background:#28c840"></span><span style="margin-left:6px">noel.js</span></div>
+  <pre id="code"></pre>
+  <div class="stage">
+    <button class="replay" id="replay">↻ 再放一次</button>
+    <canvas id="cv"></canvas>
+  </div>
+  <p class="note">上面是代码，一行行打出来；下面是它跑出来的效果。<br>点一下画面，也可以再放一次。</p>
+</div>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const cv=$("cv"), ctx=cv.getContext("2d");
+let W=0,H=520,DPR=1;
+function resize(){
+  DPR=Math.min(2,window.devicePixelRatio||1);
+  W=cv.getBoundingClientRect().width||360;
+  cv.width=Math.round(W*DPR); cv.height=Math.round(H*DPR);
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+}
+addEventListener("resize",resize); resize();
+
+/* ---------- 场景状态 ---------- */
+let phase="idle";       // idle | gift | open | spiral | done
+let phaseT=0;           // 本阶段已过秒数
+let lastTs=0;
+let trail=[];           // 光留下的轨迹点
+let sparks=[];          // 飞溅的光粒
+let ornaments=[];       // 树上的小彩灯
+let orb=null;           // 光球 {u}
+let giftA=0;            // 礼物盒透明度 0..1
+let openP=0;            // 开盖进度 0..1
+let starT=0;
+const stars=[];         // 背景星星
+for(let i=0;i<70;i++) stars.push({x:Math.random(),y:Math.random(),r:Math.random()*1.4+0.4,p:Math.random()*6.28,s:0.5+Math.random()*1.5});
+
+function geo(){
+  return {cx:W/2, top:H*0.16, base:H*0.82, maxR:Math.min(W*0.34,150)};
+}
+/* 螺旋圣诞树：u 0(底)→1(顶)，半径越往上越小，转 6 圈 */
+function spiralPt(u){
+  const g=geo();
+  const turns=6;
+  const th=u*turns*Math.PI*2;
+  const r=g.maxR*Math.pow(1-u,0.9);
+  return {
+    x:g.cx + r*Math.cos(th),
+    y:g.top + u*(g.base-g.top) + r*Math.sin(th)*0.16
+  };
+}
+function burst(x,y,n,spread){
+  for(let i=0;i<n;i++){
+    const a=Math.random()*Math.PI*2, sp=(0.4+Math.random()*1.6)*spread;
+    sparks.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-0.4,life:1,decay:0.008+Math.random()*0.02,size:1+Math.random()*2.4,gold:Math.random()<0.35});
+  }
+}
+
+/* ---------- 画 ---------- */
+function drawGift(t){
+  const g=geo();
+  const bx=g.cx-48, by=g.base+6, bw=96, bh=70;
+  const bob=Math.sin(t*2)*2;
+  ctx.save();
+  ctx.globalAlpha=giftA;
+  ctx.shadowColor="#ff5da2"; ctx.shadowBlur=26+10*Math.sin(t*2.4);
+  /* 盒身 */
+  const grad=ctx.createLinearGradient(bx,by,bx,by+bh);
+  grad.addColorStop(0,"#ff7ab0"); grad.addColorStop(1,"#d6336c");
+  ctx.fillStyle=grad;
+  roundRect(bx,by+bob,bw,bh,8); ctx.fill();
+  /* 丝带 */
+  ctx.shadowBlur=0;
+  ctx.fillStyle="#ffd7e8";
+  ctx.fillRect(bx+bw/2-8,by+bob,16,bh);
+  ctx.fillRect(bx,by+bob+bh/2-7,bw,14);
+  /* 盖子（开盖时上移淡出） */
+  const lidY=by-14+bob-openP*52;
+  ctx.globalAlpha=giftA*(1-openP*0.85);
+  ctx.shadowColor="#ff5da2"; ctx.shadowBlur=20;
+  const lg=ctx.createLinearGradient(bx-4,lidY,bx-4,lidY+16);
+  lg.addColorStop(0,"#ff8fb8"); lg.addColorStop(1,"#e0457c");
+  ctx.fillStyle=lg;
+  roundRect(bx-4,lidY,bw+8,16,7); ctx.fill();
+  ctx.shadowBlur=0;
+  ctx.fillStyle="#ffd7e8";
+  ctx.fillRect(bx+bw/2-8,lidY,16,16);
+  /* 蝴蝶结 */
+  ctx.fillStyle="#ffe3ee";
+  ctx.beginPath(); ctx.ellipse(g.cx-14,lidY-4,13,7,-0.5,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(g.cx+14,lidY-4,13,7,0.5,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(g.cx,lidY-2,5,0,Math.PI*2); ctx.fill();
+  ctx.restore();
+}
+function roundRect(x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath();
+}
+function drawTrail(){
+  if(trail.length<2) return;
+  ctx.save();
+  ctx.lineCap="round"; ctx.lineJoin="round";
+  ctx.shadowColor="#ff5da2"; ctx.shadowBlur=14;
+  for(let i=1;i<trail.length;i++){
+    const a=i/trail.length;
+    ctx.strokeStyle="rgba(255,120,190,"+(0.15+0.85*a).toFixed(3)+")";
+    ctx.lineWidth=1+a*2.2;
+    ctx.beginPath(); ctx.moveTo(trail[i-1].x,trail[i-1].y); ctx.lineTo(trail[i].x,trail[i].y); ctx.stroke();
+  }
+  ctx.restore();
+}
+function drawOrb(p,t){
+  ctx.save();
+  const r=13+2*Math.sin(t*6);
+  const g=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,r*2.2);
+  g.addColorStop(0,"rgba(255,255,255,1)");
+  g.addColorStop(0.25,"rgba(255,180,220,0.9)");
+  g.addColorStop(0.6,"rgba(255,93,162,0.35)");
+  g.addColorStop(1,"rgba(255,93,162,0)");
+  ctx.fillStyle=g;
+  ctx.beginPath(); ctx.arc(p.x,p.y,r*2.2,0,Math.PI*2); ctx.fill();
+  ctx.restore();
+}
+function drawStar(t){
+  const g=geo();
+  const x=g.cx, y=g.top-16;
+  const s=13*(1+0.09*Math.sin(t*3));
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.shadowColor="#ffd76a"; ctx.shadowBlur=22;
+  ctx.fillStyle="#ffd76a";
+  ctx.beginPath();
+  for(let i=0;i<10;i++){
+    const a=-Math.PI/2+i*Math.PI/5, r=i%2===0?s:s*0.45;
+    const px=Math.cos(a)*r, py=Math.sin(a)*r;
+    if(i===0) ctx.moveTo(px,py); else ctx.lineTo(px,py);
+  }
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+function drawOrnaments(t){
+  ctx.save();
+  for(const o of ornaments){
+    const a=0.35+0.65*Math.abs(Math.sin(t*o.s+o.p));
+    ctx.globalAlpha=a;
+    ctx.fillStyle=o.c;
+    ctx.shadowColor=o.c; ctx.shadowBlur=8;
+    ctx.beginPath(); ctx.arc(o.x,o.y,o.r,0,Math.PI*2); ctx.fill();
+  }
+  ctx.restore();
+}
+function drawSparks(){
+  ctx.save();
+  for(const s of sparks){
+    ctx.globalAlpha=Math.max(0,s.life);
+    ctx.fillStyle=s.gold?"#ffd76a":"#ffd7e8";
+    ctx.shadowColor=s.gold?"#ffd76a":"#ff9ecf"; ctx.shadowBlur=6;
+    ctx.beginPath(); ctx.arc(s.x,s.y,s.size,0,Math.PI*2); ctx.fill();
+  }
+  ctx.restore();
+}
+function frame(ts){
+  requestAnimationFrame(frame);
+  const dt=Math.min(0.05,(ts-lastTs)/1000||0.016); lastTs=ts;
+  const t=ts/1000;
+  phaseT+=dt;
+  ctx.clearRect(0,0,W,H);
+  /* 背景星星 */
+  ctx.save();
+  for(const s of stars){
+    ctx.globalAlpha=0.25+0.45*Math.abs(Math.sin(t*s.s+s.p));
+    ctx.fillStyle="#ffffff";
+    ctx.beginPath(); ctx.arc(s.x*W,s.y*H,s.r,0,Math.PI*2); ctx.fill();
+  }
+  ctx.restore();
+  /* 阶段推进 */
+  if(phase==="gift"){ giftA=Math.min(1,giftA+dt*1.6); }
+  if(phase==="open"){ openP=Math.min(1,openP+dt*1.4); if(openP>=1 && !orb){ orb={u:0}; burst(geo().cx,geo().base,42,2.2); phase="spiral"; phaseT=0; } }
+  if(phase==="spiral" && orb){
+    orb.u=Math.min(1,orb.u+dt/4.2);
+    const p=spiralPt(orb.u);
+    trail.push(p); if(trail.length>380) trail.shift();
+    for(let i=0;i<3;i++) sparks.push({x:p.x+(Math.random()-0.5)*6,y:p.y+(Math.random()-0.5)*6,vx:(Math.random()-0.5)*0.5,vy:0.25+Math.random()*0.5,life:1,decay:0.012+Math.random()*0.02,size:0.8+Math.random()*1.8,gold:Math.random()<0.3});
+    if(orb.u>=1){
+      phase="done"; phaseT=0;
+      ornaments=[];
+      for(let i=0;i<26;i++){
+        const q=spiralPt(0.08+Math.random()*0.88);
+        ornaments.push({x:q.x,y:q.y,r:1.8+Math.random()*2.2,c:["#ffd76a","#ff9ecf","#ffffff"][i%3],p:Math.random()*6.28,s:1+Math.random()*2});
+      }
+    }
+  }
+  if(phase==="done"){ starT+=dt; if(Math.random()<0.06){ const g=geo(); sparks.push({x:g.cx+(Math.random()-0.5)*g.maxR*1.6,y:g.top+Math.random()*(g.base-g.top),vx:0,vy:0.3+Math.random()*0.4,life:1,decay:0.01,size:1+Math.random()*1.6,gold:true}); } }
+  /* 更新光粒 */
+  for(const s of sparks){ s.x+=s.vx; s.y+=s.vy; s.vy+=0.015; s.life-=s.decay; }
+  sparks=sparks.filter(s=>s.life>0);
+  /* 画 */
+  drawTrail();
+  if(phase==="done"||(phase==="spiral"&&orb&&orb.u>0.97)) drawStar(t);
+  if(phase==="done") drawOrnaments(t);
+  if(phase==="gift"||phase==="open") drawGift(t);
+  if(phase==="spiral"&&orb) drawOrb(spiralPt(orb.u),t);
+  drawSparks();
+}
+requestAnimationFrame(frame);
+
+/* ---------- 代码一行行打出来，跟着动画走 ---------- */
+const LINES=[
+  {raw:"// Christmas Eve", html:'<span class="c">// Christmas Eve</span>'},
+  {raw:"const tree = new Pine();", html:'<span class="k">const</span> tree = <span class="k">new</span> <span class="f">Pine</span>();'},
+  {raw:"const light = gift.open();", html:'<span class="k">const</span> light = gift.<span class="f">open</span>();'},
+  {raw:"await light.spiral();", html:'<span class="k">await</span> light.<span class="f">spiral</span>();'}
+];
+const codeEl=$("code");
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const caret=document.createElement("span"); caret.className="caret";
+async function typeLine(line){
+  const span=document.createElement("span");
+  codeEl.appendChild(span); codeEl.appendChild(caret);
+  for(let i=0;i<=line.raw.length;i++){
+    span.textContent=line.raw.slice(0,i);
+    await sleep(36);
+  }
+  span.innerHTML=line.html;
+  codeEl.removeChild(caret);
+  codeEl.appendChild(document.createTextNode("\n"));
+}
+function reset(){
+  phase="idle"; phaseT=0; trail=[]; sparks=[]; ornaments=[]; orb=null; giftA=0; openP=0; starT=0;
+}
+async function play(){
+  reset();
+  codeEl.innerHTML="";
+  await typeLine(LINES[0]);
+  await sleep(350);
+  await typeLine(LINES[1]);
+  await sleep(350);
+  phase="gift"; phaseT=0;
+  await typeLine(LINES[2]);
+  phase="open"; phaseT=0;
+  await sleep(1000);
+  await typeLine(LINES[3]);
+  codeEl.appendChild(caret);
+}
+$("replay").addEventListener("click",play);
+cv.addEventListener("click",play);
+play();
+</script>
+</body>
+</html>
