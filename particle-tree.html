@@ -66,7 +66,7 @@ function geo(){ return {cx:W/2, top:H*0.13, treeH:H*0.62, maxR:Math.min(W*0.36,1
     }
     pts.push({
       h,a,r,
-      size:0.9+Math.random()*2.1,
+      size:1.8+Math.random()*2.2,
       c:COLORS[Math.floor(Math.random()*COLORS.length)],
       p:Math.random()*6.28, s:0.6+Math.random()*2.2
     });
@@ -90,7 +90,7 @@ let lastTs=0;
 function star(x,y,s,t){
   ctx.save();
   ctx.translate(x,y);
-  ctx.shadowColor="#ffd76a"; ctx.shadowBlur=24;
+  ctx.shadowColor="#ffd76a"; ctx.shadowBlur=10;
   ctx.fillStyle="#ffd76a";
   ctx.beginPath();
   for(let i=0;i<10;i++){
@@ -111,7 +111,7 @@ function frame(ts){
   /* 底部光晕 */
   const baseY=g.top+g.treeH;
   const glow=ctx.createRadialGradient(g.cx,baseY,0,g.cx,baseY,g.maxR*1.15);
-  glow.addColorStop(0,"rgba(255,93,162,0.20)");
+  glow.addColorStop(0,"rgba(255,93,162,0.12)");
   glow.addColorStop(1,"rgba(255,93,162,0)");
   ctx.fillStyle=glow;
   ctx.beginPath(); ctx.ellipse(g.cx,baseY,g.maxR*1.15,26,0,0,Math.PI*2); ctx.fill();
@@ -122,8 +122,8 @@ function frame(ts){
     const s=320/(320+z3);
     const px=g.cx+x3*s;
     const py=g.top+p.h*g.treeH;
-    const tw=0.55+0.45*Math.sin(t*p.s+p.p);
-    ctx.globalAlpha=(0.3+0.7*s)*tw;
+    const tw=0.8+0.2*Math.sin(t*p.s+p.p);
+    ctx.globalAlpha=(0.6+0.4*s)*tw;
     ctx.fillStyle=p.c;
     ctx.beginPath(); ctx.arc(px,py,p.size*(0.6+0.5*s),0,Math.PI*2); ctx.fill();
   }
