@@ -52,13 +52,13 @@ function geo(){ return {cx:W/2, top:H*0.13, treeH:H*0.62, maxR:Math.min(W*0.36,1
     if(kind<0.62){            /* 树身表面 */
       h=Math.random();
       a=Math.random()*Math.PI*2;
-      r=g.maxR*(1-h)*(0.92+Math.random()*0.08);
+      r=g.maxR*h*(0.92+Math.random()*0.08);
     }else if(kind<0.88){      /* 三条螺旋光带 */
       const s=Math.floor(Math.random()*3);
       const u=Math.random();
       h=u;
       a=u*6*Math.PI*2 + s*Math.PI*2/3;
-      r=g.maxR*(1-u);
+      r=g.maxR*u;
     }else{                    /* 树干 */
       h=1+Math.random()*0.05;
       a=Math.random()*Math.PI*2;
