@@ -37,7 +37,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 const LINES=['// Christmas Eve','const tree = new Pine();','const light = gift.open();','await light.spiral();','const dust = light.scatter();'];
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),codeEl=document.getElementById('code'),hint=document.getElementById('hint'),stageEl=document.getElementById('stage');
 const N=1000,TURNS=8,D3=5200;
-let W=0,H=0,dpr=1,token=0,st=0,T=[0,0,0,0,0],pts={x:[],y:[],s:[]},GU=6,R=0,base=0,top=0,Ht=0;
+let W=0,H=0,dpr=1,token=0,st=0,T=[0,0,0,0,0],pts={x:[],y:[],s:[]},GU=6,R=0,base=0,treeTop=0,Ht=0;
 let lights=[],dust=[],sparks=[],bgStars=[];
 const ease=t=>t<0?0:t>1?1:1-Math.pow(1-t,3);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -71,7 +71,7 @@ function layout(){
   const r=stageEl.getBoundingClientRect();W=r.width;H=r.height;
   cv.width=Math.max(1,W*dpr|0);cv.height=Math.max(1,H*dpr|0);
   GU=Math.min(W,H)*0.02;
-  base=H*0.86;top=H*0.17;Ht=base-top;R=Math.min(Ht*0.36,W*0.44);
+  base=H*0.86;treeTop=H*0.17;Ht=base-treeTop;R=Math.min(Ht*0.36,W*0.44);
   pts={x:[],y:[],s:[]};
   for(let i=0;i<=N;i++){
     const f=i/N,th=f*TURNS*Math.PI*2,r=R*Math.pow(1-f,0.92);
@@ -206,7 +206,7 @@ function drawOrb(o){
   ctx.restore();
 }
 function drawStar(now,sa){
-  const sr=Math.max(8,Ht*.05),x=W/2,y=top-sr*.45;
+  const sr=Math.max(8,Ht*.05),x=W/2,y=treeTop-sr*.45;
   ctx.save();ctx.translate(x,y);ctx.scale(sa*(1+.06*Math.sin(now*.004)),sa*(1+.06*Math.sin(now*.004)));ctx.rotate(Math.sin(now*.001)*.05);
   ctx.globalCompositeOperation='lighter';
   const g=ctx.createRadialGradient(0,0,0,0,0,sr*2.6);g.addColorStop(0,'rgba(255,215,100,.45)');g.addColorStop(1,'rgba(255,200,80,0)');
