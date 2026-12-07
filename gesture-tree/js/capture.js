@@ -6,7 +6,7 @@
  */
 import { composer, renderer } from './scene.js';
 
-const TITLE = 'Merry Christmas';
+const TITLE = '圣诞快乐';
 const WATERMARK = 'github.com/Timo8848/gesture-Christmas_tree-3d_with_photo';
 
 /**
