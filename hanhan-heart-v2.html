@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>韩韩的爱心</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #0a0018; touch-action: manipulation; }
+  body { position: fixed; left: 0; top: 0; font-family: "PingFang SC", "Microsoft YaHei", sans-serif; }
+  #画布 { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
+  .标题区 { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); text-align: center; pointer-events: none; z-index: 5; }
+  .名字 { font-size: 92px; font-weight: 900; line-height: 1; letter-spacing: 10px; background: linear-gradient(135deg, #fff6c9 0%, #ffd76a 18%, #ff9ecf 42%, #ff5e8a 62%, #ffb84d 82%, #fff0a8 100%); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; filter: drop-shadow(0 0 18px rgba(255, 190, 90, 0.95)) drop-shadow(0 0 42px rgba(255, 80, 160, 0.85)) drop-shadow(0 4px 10px rgba(0, 0, 0, 0.55)); animation: 名字呼吸 1.1s ease-in-out infinite; }
+  @keyframes 名字呼吸 { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.07); } }
+  .副标题 { margin-top: 18px; font-size: 19px; letter-spacing: 6px; color: #ffe9f4; text-shadow: 0 0 14px #ff5e9e, 0 0 30px #a86bff, 0 2px 8px rgba(0, 0, 0, 0.6); }
+  .提示 { margin-top: 12px; font-size: 15px; letter-spacing: 3px; color: #fff8d6; opacity: 0.92; text-shadow: 0 0 12px #ffd76a, 0 2px 6px rgba(0, 0, 0, 0.6); animation: 提示闪 1.4s ease-in-out infinite; }
+  @keyframes 提示闪 { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
+  #计数盒 { position: absolute; top: calc(14px + env(safe-area-inset-top)); right: 14px; z-index: 10; padding: 10px 16px; border-radius: 999px; font-size: 18px; font-weight: 700; letter-spacing: 2px; color: #fff; background: linear-gradient(135deg, rgba(255, 94, 158, 0.92), rgba(168, 107, 255, 0.92), rgba(0, 200, 255, 0.92)); border: 2px solid rgba(255, 255, 255, 0.85); box-shadow: 0 0 18px rgba(255, 94, 180, 0.9), 0 0 36px rgba(120, 180, 255, 0.7); text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5); }
+  #计数盒.弹一下 { animation: 计数弹 0.28s ease; }
+  @keyframes 计数弹 { 0% { transform: scale(1); } 40% { transform: scale(1.28) rotate(-2deg); } 100% { transform: scale(1); } }
+  #重播按钮 { position: absolute; right: 16px; bottom: calc(20px + env(safe-area-inset-bottom)); z-index: 10; padding: 13px 22px; border-radius: 999px; border: 2px solid rgba(255, 255, 255, 0.9); font-size: 17px; font-weight: 700; letter-spacing: 3px; color: #fff; background: linear-gradient(135deg, #ff5e8a, #a86bff, #00c8ff); box-shadow: 0 0 20px rgba(255, 94, 158, 0.9), 0 6px 18px rgba(0, 0, 0, 0.45); cursor: pointer; }
+  #重播按钮:active { transform: scale(0.92); }
+  #闪光层 { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; z-index: 4; background: radial-gradient(circle at 50% 46%, rgba(255, 255, 255, 0.95) 0%, rgba(255, 180, 220, 0.55) 28%, rgba(255, 255, 255, 0) 62%); opacity: 0; }
+</style>
+</head>
+<body>
+<canvas id="画布"></canvas>
+<div id="闪光层"></div>
+<div class="标题区">
+  <div class="名字">韩韩</div>
+  <div class="副标题">韩韩专属 · 独一无二</div>
+  <div class="提示">点一点试试</div>
+</div>
+<div id="计数盒">已点 0 下</div>
+<button id="重播按钮" type="button">再看一遍</button>
+<script>
+(function () {
+  'use strict';
+  var 画布 = document.getElementById('画布');
+  var 画笔 = 画布.getContext('2d');
+  var 计数盒 = document.getElementById('计数盒');
+  var 闪光层 = document.getElementById('闪光层');
+  var 重播按钮 = document.getElementById('重播按钮');
+  var 宽 = 0;
+  var 高 = 0;
+  var 中心横 = 0;
+  var 中心纵 = 0;
+  var 心形尺寸 = 1;
+  var 点按次数 = 0;
+  var 上次点按时间 = 0;
+  var 开场开始时间 = 0;
+  var 开场总时长 = 3000;
+  var 强闪值 = 0;
+  var 上次心跳峰值 = false;
+  var 粒子总数 = 1200;
+  var 粒子列表 = [];
+  var 星星总数 = 180;
+  var 星星列表 = [];
+  var 上升爱心总数 = 36;
+  var 上升爱心列表 = [];
+  var 光尘总数 = 60;
+  var 光尘列表 = [];
+  var 爆发爱心列表 = [];
+  var 爆发粒子列表 = [];
+  var 冲击波列表 = [];
+  var 心跳加力 = 0;
+  var 心跳加力目标 = 0;
+
+  function 取随机数(最小值, 最大值) { return 最小值 + Math.random() * (最大值 - 最小值); }
+  function 心形横坐标(角度) { return 16 * Math.pow(Math.sin(角度), 3); }
+  function 心形纵坐标(角度) { return 13 * Math.cos(角度) - 5 * Math.cos(2 * 角度) - 2 * Math.cos(3 * 角度) - Math.cos(4 * 角度); }
+  function 画小爱心(横, 纵, 尺寸, 旋转角) {
+    画笔.save();
+    画笔.translate(横, 纵);
+    画笔.rotate(旋转角);
+    画笔.scale(尺寸 / 16, 尺寸 / 16);
+    画笔.beginPath();
+    画笔.moveTo(0, 5);
+    画笔.bezierCurveTo(-11, -4, -6, -12, 0, -5);
+    画笔.bezierCurveTo(6, -12, 11, -4, 0, 5);
+    画笔.closePath();
+    画笔.fill();
+    画笔.restore();
+  }
+  function 调整尺寸() {
+    宽 = window.innerWidth;
+    高 = window.innerHeight;
+    画布.width = 宽 * window.devicePixelRatio;
+    画布.height = 高 * window.devicePixelRatio;
+    画布.style.width = 宽 + 'px';
+    画布.style.height = 高 + 'px';
+    画笔.setTransform(window.devicePixelRatio, 0, 0, window.devicePixelRatio, 0, 0);
+    中心横 = 宽 / 2;
+    中心纵 = 高 * 0.46;
+    心形尺寸 = Math.min(宽, 高) / 34;
+    var 每项 = null;
+    var 序号 = 0;
+    for (序号 = 0; 序号 < 粒子总数; 序号++) {
+      每项 = 粒子列表[序号];
+      if (每项) { 每项.目标横 = 中心横 + 心形横坐标(每项.角度) * 心形尺寸; 每项.目标纵 = 中心纵 - 心形纵坐标(每项.角度) * 心形尺寸; }
+    }
+  }
+  function 创建粒子() {
+    粒子列表 = [];
+    var 序号 = 0;
+    for (序号 = 0; 序号 < 粒子总数; 序号++) {
+      var 角度 = 取随机数(0, Math.PI * 2);
+      var 半径比例 = Math.pow(Math.random(), 0.45);
+      var 目标横 = 中心横 + 心形横坐标(角度) * 心形尺寸 * 半径比例;
+      var 目标纵 = 中心纵 - 心形纵坐标(角度) * 心形尺寸 * 半径比例;
+      粒子列表.push({ 角度: 角度, 半径比例: 半径比例, 目标横: 目标横, 目标纵: 目标纵, 起始横: 取随机数(-80, 宽 + 80), 起始纵: 取随机数(-80, 高 + 80), 当前横: 取随机数(0, 宽), 当前纵: 取随机数(0, 高), 大小: 取随机数(1.6, 4.6), 闪烁速度: 取随机数(2, 7), 闪烁偏移: 取随机数(0, Math.PI * 2), 颜色偏移: 取随机数(0, 360), 拖尾: 取随机数(0.05, 0.16) });
+    }
+  }
+  function 创建星星() {
+    星星列表 = [];
+    var 序号 = 0;
+    for (序号 = 0; 序号 < 星星总数; 序号++) {
+      星星列表.push({ 横: 取随机数(0, 宽), 纵: 取随机数(0, 高), 大小: 取随机数(0.8, 2.8), 速度: 取随机数(1.5, 5), 偏移: 取随机数(0, Math.PI * 2), 色相: 取随机数(0, 360) });
+    }
+  }
+  function 创建上升爱心() {
+    上升爱心列表 = [];
+    var 序号 = 0;
+    for (序号 = 0; 序号 < 上升爱心总数; 序号++) {
+      上升爱心列表.push({ 横: 取随机数(0, 宽), 纵: 取随机数(0, 高), 大小: 取随机数(7, 17), 速度: 取随机数(14, 42), 摆动: 取随机数(0.6, 2.2), 摆动偏移: 取随机数(0, Math.PI * 2), 色相: 取随机数(0, 360), 透明度: 取随机数(0.35, 0.85) });
+    }
+  }
+  function 创建光尘() {
+    光尘列表 = [];
+    var 序号 = 0;
+    for (序号 = 0; 序号 < 光尘总数; 序号++) {
+      光尘列表.push({ 横: 取随机数(0, 宽), 纵: 取随机数(0, 高), 大小: 取随机数(0.8, 2.2), 速度: 取随机数(6, 18), 偏移: 取随机数(0, Math.PI * 2), 透明度: 取随机数(0.3, 0.8) });
+    }
+  }
+  function 开始重播() {
+    开场开始时间 = performance.now();
+    var 序号 = 0;
+    for (序号 = 0; 序号 < 粒子总数; 序号++) {
+      var 每项 = 粒子列表[序号];
+      每项.起始横 = 取随机数(-80, 宽 + 80);
+      每项.起始纵 = 取随机数(-80, 高 + 80);
+      每项.当前横 = 每项.起始横;
+      每项.当前纵 = 每项.起始纵;
+    }
+    爆发爱心列表 = [];
+    爆发粒子列表 = [];
+    冲击波列表 = [];
+  }
+  function 处理点按(横坐标, 纵坐标) {
+    var 当前时间 = Date.now();
+    if (当前时间 - 上次点按时间 < 350) { return; }
+    上次点按时间 = 当前时间;
+    点按次数 = 点按次数 + 1;
+    计数盒.textContent = '已点 ' + 点按次数 + ' 下';
+    计数盒.classList.remove('弹一下');
+    void 计数盒.offsetWidth;
+    计数盒.classList.add('弹一下');
+    心跳加力目标 = 1;
+    强闪值 = 0.9;
+    冲击波列表.push({ 横: 横坐标, 纵: 纵坐标, 半径: 8, 透明度: 1 });
+    冲击波列表.push({ 横: 横坐标, 纵: 纵坐标, 半径: 2, 透明度: 0.9 });
+    冲击波列表.push({ 横: 横坐标, 纵: 纵坐标, 半径: 14, 透明度: 0.75 });
+    var 序号 = 0;
+    for (序号 = 0; 序号 < 60; 序号++) {
+      var 角度 = 取随机数(0, Math.PI * 2);
+      var 速度 = 取随机数(90, 380);
+      爆发爱心列表.push({ 横: 横坐标, 纵: 纵坐标, 横速度: Math.cos(角度) * 速度, 纵速度: Math.sin(角度) * 速度 - 120, 大小: 取随机数(10, 26), 色相: 取随机数(0, 360), 生命: 1, 旋转角: 取随机数(-0.6, 0.6), 旋转速度: 取随机数(-2, 2) });
+    }
+    for (序号 = 0; 序号 < 120; 序号++) {
+      var 角度二 = 取随机数(0, Math.PI * 2);
+      var 速度二 = 取随机数(140, 520);
+      爆发粒子列表.push({ 横: 横坐标, 纵: 纵坐标, 横速度: Math.cos(角度二) * 速度二, 纵速度: Math.sin(角度二) * 速度二 - 60, 大小: 取随机数(2, 6), 色相: 取随机数(0, 360), 生命: 1 });
+    }
+  }
+  function 画旋转光环(时间毫秒, 缩放值) {
+    var 光环半径 = 心形尺寸 * 21.5 * 缩放值;
+    var 段数 = 72;
+    var 序号 = 0;
+    画笔.save();
+    画笔.lineWidth = 7;
+    画笔.lineCap = 'round';
+    画笔.shadowBlur = 26;
+    画笔.shadowColor = 'rgba(255,120,220,0.95)';
+    for (序号 = 0; 序号 < 段数; 序号++) {
+      var 开始角 = (序号 / 段数) * Math.PI * 2 + 时间毫秒 * 0.0009;
+      var 结束角 = 开始角 + (Math.PI * 2 / 段数) * 0.92;
+      var 色相 = (时间毫秒 * 0.03 + 序号 * 5) % 360;
+      画笔.strokeStyle = 'hsla(' + 色相 + ', 100%, 68%, 0.95)';
+      画笔.shadowColor = 'hsla(' + 色相 + ', 100%, 65%, 0.95)';
+      画笔.beginPath();
+      画笔.arc(中心横, 中心纵, 光环半径, 开始角, 结束角);
+      画笔.stroke();
+    }
+    画笔.lineWidth = 2.5;
+    画笔.shadowBlur = 12;
+    for (序号 = 0; 序号 < 段数; 序号++) {
+      var 开始角二 = (序号 / 段数) * Math.PI * 2 - 时间毫秒 * 0.0006;
+      var 结束角二 = 开始角二 + (Math.PI * 2 / 段数) * 0.9;
+      var 色相二 = (时间毫秒 * 0.05 + 序号 * 5 + 180) % 360;
+      画笔.strokeStyle = 'hsla(' + 色相二 + ', 100%, 80%, 0.85)';
+      画笔.beginPath();
+      画笔.arc(中心横, 中心纵, 光环半径 + 15, 开始角二, 结束角二);
+      画笔.stroke();
+    }
+    画笔.restore();
+  }
+  function 绘制(时间毫秒) {
+    var 背景渐变 = 画笔.createRadialGradient(中心横, 中心纵, 10, 中心横, 中心纵, Math.max(宽, 高) * 0.75);
+    背景渐变.addColorStop(0, '#3d0a4d');
+    背景渐变.addColorStop(0.45, '#180231');
+    背景渐变.addColorStop(1, '#060010');
+    画笔.fillStyle = 背景渐变;
+    画笔.fillRect(0, 0, 宽, 高);
+    var 序号 = 0;
+    var 每项 = null;
+    for (序号 = 0; 序号 < 星星总数; 序号++) {
+      每项 = 星星列表[序号];
+      var 星星透明度 = 0.35 + 0.65 * Math.abs(Math.sin(时间毫秒 * 0.001 * 每项.速度 + 每项.偏移));
+      画笔.fillStyle = 'hsla(' + 每项.色相 + ', 100%, 88%, ' + 星星透明度 + ')';
+      画笔.shadowBlur = 10;
+      画笔.shadowColor = 'hsla(' + 每项.色相 + ', 100%, 75%, 0.9)';
+      画笔.beginPath();
+      画笔.arc(每项.横, 每项.纵, 每项.大小, 0, Math.PI * 2);
+      画笔.fill();
+    }
+    画笔.shadowBlur = 0;
+    for (序号 = 0; 序号 < 光尘总数; 序号++) {
+      每项 = 光尘列表[序号];
+      每项.纵 = 每项.纵 - 每项.速度 * 0.016;
+      if (每项.纵 < -10) { 每项.纵 = 高 + 10; 每项.横 = 取随机数(0, 宽); }
+      var 光尘透明 = 每项.透明度 * (0.6 + 0.4 * Math.sin(时间毫秒 * 0.002 + 每项.偏移));
+      画笔.fillStyle = 'rgba(255, 220, 140, ' + 光尘透明 + ')';
+      画笔.shadowBlur = 8;
+      画笔.shadowColor = 'rgba(255, 200, 100, 0.9)';
+      画笔.beginPath();
+      画笔.arc(每项.横, 每项.纵, 每项.大小, 0, Math.PI * 2);
+      画笔.fill();
+    }
+    画笔.shadowBlur = 0;
+    for (序号 = 0; 序号 < 上升爱心总数; 序号++) {
+      每项 = 上升爱心列表[序号];
+      每项.纵 = 每项.纵 - 每项.速度 * 0.016;
+      if (每项.纵 < -30) { 每项.纵 = 高 + 24; 每项.横 = 取随机数(0, 宽); }
+      var 上升横 = 每项.横 + Math.sin(时间毫秒 * 0.001 * 每项.摆动 + 每项.摆动偏移) * 18;
+      画笔.fillStyle = 'hsla(' + ((每项.色相 + 时间毫秒 * 0.02) % 360) + ', 100%, 72%, ' + 每项.透明度 + ')';
+      画笔.shadowBlur = 14;
+      画笔.shadowColor = 'hsla(' + 每项.色相 + ', 100%, 70%, 0.9)';
+      画小爱心(上升横, 每项.纵, 每项.大小, 0);
+    }
+    画笔.shadowBlur = 0;
+    var 开场进度 = (时间毫秒 - 开场开始时间) / 开场总时长;
+    if (开场进度 > 1) { 开场进度 = 1; }
+    if (开场进度 < 0) { 开场进度 = 0; }
+    var 缓动 = 1 - Math.pow(1 - 开场进度, 3);
+    var 心跳秒 = 时间毫秒 / 1000;
+    var 心跳波形 = Math.pow(Math.max(0, Math.sin(心跳秒 * Math.PI * 1.8)), 3);
+    var 心跳缩放 = 1 + 心跳波形 * 0.22 + 心跳加力 * 0.3;
+    心跳加力 = 心跳加力 + (心跳加力目标 - 心跳加力) * 0.12;
+    if (心跳加力目标 > 0.02) { 心跳加力目标 = 心跳加力目标 * 0.88; }
+    var 是否峰值 = 心跳波形 > 0.88;
+    if (是否峰值 && !上次心跳峰值) { 强闪值 = Math.max(强闪值, 0.75); }
+    上次心跳峰值 = 是否峰值;
+    画旋转光环(时间毫秒, 心跳缩放);
+    var 基础色相 = (时间毫秒 * 0.025) % 360;
+    for (序号 = 0; 序号 < 粒子总数; 序号++) {
+      每项 = 粒子列表[序号];
+      var 目标缩放横 = 中心横 + (每项.目标横 - 中心横) * 心跳缩放;
+      var 目标缩放纵 = 中心纵 + (每项.目标纵 - 中心纵) * 心跳缩放;
+      var 期望横 = 每项.起始横 + (目标缩放横 - 每项.起始横) * 缓动;
+      var 期望纵 = 每项.起始纵 + (目标缩放纵 - 每项.起始纵) * 缓动;
+      每项.当前横 = 每项.当前横 + (期望横 - 每项.当前横) * 每项.拖尾 * 2.2;
+      每项.当前纵 = 每项.当前纵 + (期望纵 - 每项.当前纵) * 每项.拖尾 * 2.2;
+      var 闪烁 = 0.65 + 0.35 * Math.sin(时间毫秒 * 0.004 * 每项.闪烁速度 + 每项.闪烁偏移);
+      var 粒子色相 = (基础色相 + 每项.颜色偏移 + 序号 * 0.55) % 360;
+      画笔.fillStyle = 'hsla(' + 粒子色相 + ', 100%, ' + (62 + 闪烁 * 18) + '%, ' + (0.55 + 闪烁 * 0.45) + ')';
+      画笔.shadowBlur = 18;
+      画笔.shadowColor = 'hsla(' + 粒子色相 + ', 100%, 65%, 0.95)';
+      画笔.beginPath();
+      画笔.arc(每项.当前横, 每项.当前纵, 每项.大小 * (0.85 + 闪烁 * 0.3), 0, Math.PI * 2);
+      画笔.fill();
+    }
+    画笔.shadowBlur = 0;
+    var 保留爱心 = [];
+    for (序号 = 0; 序号 < 爆发爱心列表.length; 序号++) {
+      每项 = 爆发爱心列表[序号];
+      每项.横 = 每项.横 + 每项.横速度 * 0.016;
+      每项.纵 = 每项.纵 + 每项.纵速度 * 0.016;
+      每项.纵速度 = 每项.纵速度 + 520 * 0.016;
+      每项.旋转角 = 每项.旋转角 + 每项.旋转速度 * 0.016;
+      每项.生命 = 每项.生命 - 0.016 * 0.85;
+      if (每项.生命 > 0) {
+        画笔.fillStyle = 'hsla(' + 每项.色相 + ', 100%, 68%, ' + 每项.生命 + ')';
+        画笔.shadowBlur = 18;
+        画笔.shadowColor = 'hsla(' + 每项.色相 + ', 100%, 65%, 0.95)';
+        画小爱心(每项.横, 每项.纵, 每项.大小 * 每项.生命, 每项.旋转角);
+        保留爱心.push(每项);
+      }
+    }
+    爆发爱心列表 = 保留爱心;
+    画笔.shadowBlur = 0;
+    var 保留粒子 = [];
+    for (序号 = 0; 序号 < 爆发粒子列表.length; 序号++) {
+      每项 = 爆发粒子列表[序号];
+      每项.横 = 每项.横 + 每项.横速度 * 0.016;
+      每项.纵 = 每项.纵 + 每项.纵速度 * 0.016;
+      每项.纵速度 = 每项.纵速度 + 420 * 0.016;
+      每项.生命 = 每项.生命 - 0.016 * 1.05;
+      if (每项.生命 > 0) {
+        画笔.fillStyle = 'hsla(' + 每项.色相 + ', 100%, 72%, ' + 每项.生命 + ')';
+        画笔.shadowBlur = 12;
+        画笔.shadowColor = 'hsla(' + 每项.色相 + ', 100%, 70%, 0.9)';
+        画笔.beginPath();
+        画笔.arc(每项.横, 每项.纵, 每项.大小 * 每项.生命, 0, Math.PI * 2);
+        画笔.fill();
+        保留粒子.push(每项);
+      }
+    }
+    爆发粒子列表 = 保留粒子;
+    画笔.shadowBlur = 0;
+    var 保留冲击波 = [];
+    for (序号 = 0; 序号 < 冲击波列表.length; 序号++) {
+      每项 = 冲击波列表[序号];
+      每项.半径 = 每项.半径 + 11;
+      每项.透明度 = 每项.透明度 - 0.028;
+      if (每项.透明度 > 0) {
+        画笔.strokeStyle = 'hsla(' + ((基础色相 + 每项.半径) % 360) + ', 100%, 75%, ' + 每项.透明度 + ')';
+        画笔.lineWidth = 7 * 每项.透明度 + 1;
+        画笔.shadowBlur = 22;
+        画笔.shadowColor = 'rgba(255,255,255,0.9)';
+        画笔.beginPath();
+        画笔.arc(每项.横, 每项.纵, 每项.半径, 0, Math.PI * 2);
+        画笔.stroke();
+        保留冲击波.push(每项);
+      }
+    }
+    冲击波列表 = 保留冲击波;
+    画笔.shadowBlur = 0;
+    if (强闪值 > 0.01) { 闪光层.style.opacity = String(强闪值); 强闪值 = 强闪值 * 0.86; } else { 闪光层.style.opacity = '0'; }
+    requestAnimationFrame(绘制);
+  }
+  function 点按处理(输入) {
+    var 矩形 = 画布.getBoundingClientRect();
+    var 横坐标 = 输入.clientX - 矩形.left;
+    var 纵坐标 = 输入.clientY - 矩形.top;
+    处理点按(横坐标, 纵坐标);
+  }
+  document.addEventListener('pointerdown', function (输入) { 点按处理(输入); }, { passive: true });
+  document.addEventListener('touchstart', function (输入) { if (输入.preventDefault) { 输入.preventDefault(); } 点按处理(输入.touches[0]); }, { passive: false });
+  重播按钮.addEventListener('click', function () { 开始重播(); });
+  重播按钮.addEventListener('touchstart', function (输入) { if (输入.stopPropagation) { 输入.stopPropagation(); } 开始重播(); }, { passive: true });
+  window.addEventListener('resize', 调整尺寸);
+  调整尺寸();
+  创建粒子();
+  创建星星();
+  创建上升爱心();
+  创建光尘();
+  开场开始时间 = performance.now();
+  requestAnimationFrame(绘制);
+})();
+</script>
+</body>
+</html>
